@@ -514,6 +514,28 @@ class KofMessage(Base):
     parsed_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class FreightDraftRecord(Base):
+    __tablename__ = "freight_draft_records"
+    __table_args__ = (
+        CheckConstraint(
+            "(decision = 'draft' AND draft_body IS NOT NULL) OR "
+            "(decision IN ('unrelated', 'no_reply') AND draft_body IS NULL)",
+            name="ck_freight_draft_record_decision",
+        ),
+    )
+
+    inbox_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    message_id: Mapped[str] = mapped_column(String(512), primary_key=True)
+    sender: Mapped[str] = mapped_column(String(320))
+    subject: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    decision: Mapped[str] = mapped_column(String(20))
+    draft_body: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+
 class OutlookApp(Base):
     __tablename__ = "outlook_app"
     __table_args__ = (CheckConstraint("id = 1", name="ck_outlook_app_singleton"),)

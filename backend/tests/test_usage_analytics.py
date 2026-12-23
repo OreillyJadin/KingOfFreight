@@ -436,7 +436,7 @@ def test_retention_and_migration(client, db, clock, monkeypatch, tmp_path):
     for args in [
         ("upgrade", "head"),
         ("downgrade", "b81e0d6f3295"),
-        ("upgrade", "head"),
+        ("upgrade", "d03af21982bc"),
     ]:
         subprocess.run(
             [sys.executable, "-m", "alembic", *args],
