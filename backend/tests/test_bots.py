@@ -127,6 +127,26 @@ def test_task_approval_flow(client):
     assert client.get(f"{BASE}/state").json()["logs"][0]["message"] == "Draft ready"
 
 
+def test_claim_returns_same_running_task_on_retry(client):
+    register(client)
+    first_id = client.post(f"{BASE}/tasks", json=TASK).json()["id"]
+    second_id = client.post(f"{BASE}/tasks", json=TASK).json()["id"]
+    claim_path = f"{BASE}/worker/claim"
+    first_claim = client.post(claim_path, json=WORKER).json()["task"]
+    assert first_claim["id"] == first_id
+    assert first_claim["status"] == "running"
+    assert first_claim["worker_id"] == WORKER["worker_id"]
+    assert client.post(claim_path, json=WORKER).json() == {"task": first_claim}
+
+    worker_path = f"{BASE}/workers/{WORKER['worker_id']}"
+    assert client.post(f"{worker_path}/pause").json() == {"paused": True}
+    assert client.post(claim_path, json=WORKER).json() == {"task": None}
+    assert client.post(f"{worker_path}/resume").json() == {"paused": False}
+    assert client.post(claim_path, json=WORKER).json() == {"task": first_claim}
+    tasks = {task["id"]: task for task in client.get(f"{BASE}/state").json()["tasks"]}
+    assert tasks[second_id]["status"] == "queued"
+
+
 def test_pause_resume_reject_and_log(client):
     register(client)
     path = f"{BASE}/workers/vm-1"

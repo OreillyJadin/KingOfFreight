@@ -184,13 +184,13 @@ def get_task(db: Session, task_id: int, *, lock: bool = False) -> BotTask:
     return task
 
 
-def refresh_worker_state(db: Session, worker: BotWorker) -> None:
+def refresh_worker_state(db: Session, worker: BotWorker) -> BotTask | None:
     task = (
         db.get(BotTask, worker.current_task_id)
         if worker.current_task_id is not None
         else None
     )
-    if task is None or task.status in FINAL:
+    if task is None or task.worker_id != worker.id or task.status in FINAL:
         task = db.scalar(
             select(BotTask)
             .where(
@@ -210,6 +210,7 @@ def refresh_worker_state(db: Session, worker: BotWorker) -> None:
             if task.status == "running"
             else "waiting_approval"
         )
+    return task
 
 
 @broker.get("/state")
@@ -325,10 +326,13 @@ def heartbeat(payload: Heartbeat, db: Db) -> dict[str, bool]:
 @worker_api.post("/claim", response_model=dict[str, TaskView | None])
 def claim(payload: WorkerInput, db: Db) -> dict[str, BotTask | None]:
     worker = get_worker(db, payload.worker_id, lock=True)
-    refresh_worker_state(db, worker)
-    if worker.status in ("paused", "working"):
+    current_task = refresh_worker_state(db, worker)
+    if worker.status == "paused":
         db.commit()
         return {"task": None}
+    if current_task is not None and current_task.status == "running":
+        db.commit()
+        return {"task": current_task}
     approved = (BotTask.status == "approved") & (BotTask.worker_id == worker.id)
     queued = BotTask.status == "queued"
     task = db.scalar(

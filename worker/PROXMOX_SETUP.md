@@ -20,6 +20,6 @@ This worker runs in **simulation only**. It uses synthetic JPEG previews and nev
    ```
 
    Set `FREIGHT_API_URL`, the matching key, and a unique worker ID and name. Leave `FREIGHT_VNC_URL` empty unless you already have an authorized, authenticated HTTPS console reachable only by operators; never expose a raw VNC port or put credentials in the URL.
-4. Open **Operate → Bot Rooms**. The worker should appear in Idle Lounge. Queue a sample task with approval enabled, check the room preview and draft, then approve and verify it completes. You can run another VM with its own worker ID to process unclaimed work. This is not automatic recovery: running and approved tasks stay assigned to their original worker and a process restart can leave a task running.
+4. Open **Operate → Bot Rooms**. The worker should appear in Idle Lounge. Queue a sample task with approval enabled, check the room preview and draft, then approve and verify it completes. You can run another VM with its own worker ID to process unclaimed work. Running and approved tasks stay assigned to their original worker, which can resume them after a restart with the same worker ID. They do not fail over automatically to a different worker.
 
 For a local development server, configure the same `WORKER_API_KEY` in the backend and worker shell environments, then run `python -m pip install -r worker/requirements.txt` in a virtualenv and `python worker/agent.py --dry-run` from the repo root without systemd.
