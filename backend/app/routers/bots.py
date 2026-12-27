@@ -1,7 +1,7 @@
 import base64
 import binascii
+import hmac
 from datetime import datetime, timedelta, timezone
-from secrets import compare_digest
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -155,10 +155,8 @@ class BotState(BaseModel):
 def require_worker(x_worker_key: Annotated[str | None, Header()] = None) -> None:
     settings = get_settings()
     if not settings.worker_api_key:
-        if settings.env.lower() == "development":
-            return
-        raise HTTPException(503, "Worker authentication is not configured")
-    if not compare_digest(
+        raise HTTPException(503, "Worker API key not configured")
+    if not hmac.compare_digest(
         settings.worker_api_key.encode(), (x_worker_key or "").encode()
     ):
         raise HTTPException(401, "Invalid worker key")

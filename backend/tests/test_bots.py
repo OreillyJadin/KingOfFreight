@@ -1,11 +1,20 @@
 from datetime import timedelta
 
+import pytest
+
 from app.config import get_settings
 from app.models import BotWorker, utcnow
 
 BASE = "/api/bots"
 WORKER = {"worker_id": "vm-1"}
 TASK = {"room": "email", "title": "Follow up", "instructions": "Draft a reply"}
+WORKER_KEY = "test-worker-key"
+
+
+@pytest.fixture(autouse=True)
+def worker_key(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "worker_api_key", WORKER_KEY)
+    client.headers["X-Worker-Key"] = WORKER_KEY
 
 
 def register(client, worker=WORKER, **fields):
@@ -154,10 +163,14 @@ def test_worker_key(client, monkeypatch):
     settings = get_settings()
     heartbeat = f"{BASE}/worker/heartbeat"
     payload = {**WORKER, "name": "VM"}
-    monkeypatch.setattr(settings, "env", "production")
-    monkeypatch.setattr(settings, "worker_api_key", None)
-    assert client.post(heartbeat, json=payload).status_code == 503
-    monkeypatch.setattr(settings, "worker_api_key", "test-key")
+    monkeypatch.setattr(settings, "env", "development")
+    for unset in (None, ""):
+        monkeypatch.setattr(settings, "worker_api_key", unset)
+        response = client.post(heartbeat, json=payload)
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Worker API key not configured"}
+    monkeypatch.setattr(settings, "worker_api_key", WORKER_KEY)
+    del client.headers["X-Worker-Key"]
     assert client.post(heartbeat, json=payload).status_code == 401
     assert (
         client.post(
@@ -167,7 +180,7 @@ def test_worker_key(client, monkeypatch):
     )
     assert (
         client.post(
-            heartbeat, json=payload, headers={"X-Worker-Key": "test-key"}
+            heartbeat, json=payload, headers={"X-Worker-Key": WORKER_KEY}
         ).status_code
         == 200
     )
