@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BarChart3,
+  Bot,
   Boxes,
   Briefcase,
   Building2,
@@ -39,6 +40,7 @@ const tabs = [
   { to: "/customer-updates", label: "Customer updates", icon: Mail, key: "customer-updates" },
   { to: "/inbox", label: "Inbox", icon: Mail, key: "inbox" },
   { to: "/truckstop", label: "TruckStop", icon: Truck, key: "truckstop" },
+  { to: "/bots", label: "Bot Rooms", icon: Bot, key: "bots" },
   { to: "/status", label: "Delivery Status", icon: Boxes, key: "delivery" },
 ];
 
@@ -60,6 +62,7 @@ const mobileTabs = [
   { to: "/status", label: "Status", icon: Boxes, key: "delivery" },
   { to: "/inbox", label: "Inbox", icon: Mail, key: "inbox" },
   { to: "/truckstop", label: "TruckStop", icon: Truck, key: "truckstop" },
+  { to: "/bots", label: "Bot Rooms", icon: Bot, key: "bots" },
   { to: "/customers", label: "Customers", icon: Building2, key: "" },
   { to: "/branches", label: "Branches", icon: Warehouse, key: "" },
   { to: "/carriers", label: "Carriers", icon: Route, key: "" },
@@ -180,6 +183,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const titles: Record<string, string> = {
       "/inbox": "Inbox · Fifth Wheel",
       "/truckstop": "TruckStop · Fifth Wheel",
+      "/bots": "Bot Rooms · Fifth Wheel",
       "/status": "Delivery Status · Fifth Wheel",
       "/settings": "Settings · Fifth Wheel",
       "/users": "Users · Fifth Wheel",
@@ -238,8 +242,23 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   });
   const alertItems = alerts.data ?? [];
   const pendingItems = pending.data ?? [];
+  const botSummary = useQuery({
+    queryKey: ["bots", "summary"],
+    queryFn: () => api.botState(false),
+    refetchInterval: 15_000,
+    enabled: location.pathname !== "/bots",
+  });
+  const liveBots = useQuery({
+    queryKey: ["bots", "state"],
+    queryFn: () => api.botState(),
+    enabled: false,
+  });
+  const bots = location.pathname === "/bots" ? liveBots.data : botSummary.data;
+  const botApprovals = bots?.tasks.filter(task => task.status === "awaiting_approval").length ?? 0;
+  const activeBots = bots?.workers.filter(worker => worker.status !== "offline" && worker.status !== "paused").length ?? 0;
   const totalAttention = alertItems.length + pendingItems.length;
   const countFor = (key: string) => {
+    if (key === "bots") return botApprovals || activeBots;
     if (key === "customer-updates") return customerUpdates.data?.count ?? 0;
     if (key === "inbox") return inbox.data?.length ?? 0;
     if (key === "truckstop") return truckstop.data?.length ?? 0;
@@ -302,7 +321,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     tone={isActive ? "accent" : "neutral"}
                     className="min-h-5 min-w-5 rounded-full px-2 py-0.5 text-[11px]"
                   >
-                    <span className="tabular-nums">{countFor(key)}</span>
+                    {key === "bots"
+                      ? <span className="tabular-nums" title={`${botApprovals} pending approvals, ${activeBots} active bots`}>{botApprovals} / {activeBots}</span>
+                      : <span className="tabular-nums">{countFor(key)}</span>}
                   </Badge>
                 </>
               )}

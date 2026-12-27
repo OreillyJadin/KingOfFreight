@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     llm_provider: str = "auto"
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-sonnet-4-5"
+    worker_api_key: str | None = None
     fmcsa_provider: str = "mock"
     fmcsa_webkey: str | None = None
     env: str = Field(

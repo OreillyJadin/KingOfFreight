@@ -31,6 +31,7 @@ from app.routers.kof import router as kof_router
 from app.routers.kof_messages import router as kof_messages_router
 from app.routers.kof_emails import router as kof_emails_router
 from app.routers.customer_updates import router as customer_updates_router
+from app.routers.bots import router as bots_router
 from app.services.checkins import run_checkin_tick
 from app.services.usage import prune_usage_events, record_event
 from app.services.usage_health import actor_context, record_metric
@@ -212,6 +213,7 @@ app.include_router(kof_router)
 app.include_router(kof_messages_router)
 app.include_router(kof_emails_router)
 app.include_router(customer_updates_router)
+app.include_router(bots_router)
 if settings.env == "development":
     app.include_router(dev_public)
 

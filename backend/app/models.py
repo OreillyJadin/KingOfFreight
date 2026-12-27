@@ -30,6 +30,75 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class BotWorker(Base):
+    __tablename__ = "bot_workers"
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    host: Mapped[str | None] = mapped_column(String(255))
+    room: Mapped[str] = mapped_column(String(20), default="idle", server_default="idle")
+    status: Mapped[str] = mapped_column(
+        String(24), default="online", server_default="online"
+    )
+    current_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "bot_tasks.id", name="fk_bot_workers_current_task_id", use_alter=True
+        )
+    )
+    current_action: Mapped[str | None] = mapped_column(String(255))
+    vnc_url: Mapped[str | None] = mapped_column(Text)
+    screenshot_b64: Mapped[str | None] = mapped_column(Text)
+    screenshot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_heartbeat_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+
+class BotTask(Base):
+    __tablename__ = "bot_tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(255))
+    instructions: Mapped[str] = mapped_column(Text)
+    payload_json: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(
+        String(24), default="queued", server_default="queued", index=True
+    )
+    requires_approval: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=text("true")
+    )
+    worker_id: Mapped[str | None] = mapped_column(ForeignKey("bot_workers.id"))
+    draft_preview: Mapped[str | None] = mapped_column(Text)
+    result_summary: Mapped[str | None] = mapped_column(Text)
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BotLog(Base):
+    __tablename__ = "bot_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    worker_id: Mapped[str | None] = mapped_column(String(120))
+    task_id: Mapped[int | None]
+    room: Mapped[str] = mapped_column(String(20), default="idle", server_default="idle")
+    level: Mapped[str] = mapped_column(
+        String(20), default="info", server_default="info"
+    )
+    message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+
 class Load(Base):
     __tablename__ = "loads"
 
