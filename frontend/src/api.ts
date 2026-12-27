@@ -2,6 +2,8 @@ import { usageQuery, type UsageFilters, type UsageResponses, type UsageExtra } f
 import type {
   Alert,
   BookPayload,
+  BotState,
+  BotTask,
   BrokerPrefs,
   BrokerPrefsUpdate,
   Carrier,
@@ -9,6 +11,7 @@ import type {
   Load,
   LoadDetail,
   NewLoad,
+  NewBotTask,
   StopTimezones,
   StatusUpdate,
   TrackingSummary,
@@ -134,6 +137,12 @@ export type CustomerUpdateDraft = {
 };
 
 export const api = {
+  botState: (thumbnails = true) => request<BotState>(`/bots/state?thumbnails=${thumbnails}`),
+  createBotTask: (body: NewBotTask) => request<BotTask>("/bots/tasks", json("POST", body)),
+  decideBotTask: (id: number, decision: "approve" | "reject") =>
+    request<BotTask>(`/bots/tasks/${id}/${decision}`, json("POST")),
+  setBotPaused: (id: string, paused: boolean) =>
+    request<{ paused: boolean }>(`/bots/workers/${encodeURIComponent(id)}/${paused ? "pause" : "resume"}`, json("POST")),
   usageHeartbeat: (path: string) => request<{ accepted: boolean }>("/usage/heartbeat", { ...json("POST", { path }), redirectOn401: false }),
   usageAnalytics: <K extends keyof UsageResponses>(section: K, filters: UsageFilters, extra?: UsageExtra) => request<UsageResponses[K]>(`/admin/usage/${section}?${usageQuery(filters, extra)}`),
   teamMembers: () => request<TeamMember[]>("/team-members"),

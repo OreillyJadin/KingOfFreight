@@ -1,3 +1,54 @@
+export type BotRoom = "email" | "truckstop" | "kof";
+export type BotWorkerStatus = "online" | "working" | "paused" | "waiting_approval" | "offline";
+export type BotTaskStatus = "queued" | "running" | "awaiting_approval" | "approved" | "completed" | "failed" | "cancelled";
+
+export type BotWorker = {
+  id: string;
+  name: string;
+  host: string | null;
+  room: BotRoom | "idle";
+  status: BotWorkerStatus;
+  current_task_id: number | null;
+  current_action: string | null;
+  vnc_url: string | null;
+  screenshot_b64: string | null;
+  screenshot_at: string | null;
+  last_heartbeat_at: string;
+  created_at: string;
+};
+
+export type NewBotTask = {
+  room: BotRoom;
+  title: string;
+  instructions: string;
+  requires_approval: boolean;
+  payload_json?: string | null;
+};
+
+export type BotTask = NewBotTask & {
+  id: number;
+  status: BotTaskStatus;
+  worker_id: string | null;
+  draft_preview: string | null;
+  result_summary: string | null;
+  error_message: string | null;
+  created_by: string | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+};
+
+export type BotLog = {
+  id: number;
+  worker_id: string | null;
+  task_id: number | null;
+  room: BotWorker["room"];
+  level: "info" | "warning" | "error";
+  message: string;
+  created_at: string;
+};
+
+export type BotState = { workers: BotWorker[]; tasks: BotTask[]; logs: BotLog[] };
 export type LoadStatus =
   | "new"
   | "posted"

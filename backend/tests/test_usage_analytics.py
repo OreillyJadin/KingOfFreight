@@ -434,9 +434,9 @@ def test_retention_and_migration(client, db, clock, monkeypatch, tmp_path):
     env = dict(os.environ, DATABASE_URL=f"sqlite+pysqlite:///{database}")
     backend = Path(__file__).resolve().parents[1]
     for args in [
-        ("upgrade", "head"),
+        ("upgrade", "d03af21982bc"),
         ("downgrade", "b81e0d6f3295"),
-        ("upgrade", "head"),
+        ("upgrade", "d03af21982bc"),
     ]:
         subprocess.run(
             [sys.executable, "-m", "alembic", *args],

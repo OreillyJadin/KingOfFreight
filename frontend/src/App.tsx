@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { api } from "./api";
 import AppLayout from "./components/AppLayout";
 import Inbox from "./pages/Inbox";
+import BotRooms from "./pages/BotRooms";
 import CustomerUpdates from "./pages/CustomerUpdates";
 import Login from "./pages/Login";
 import Status from "./pages/Status";
@@ -48,6 +49,7 @@ function ProtectedApp() {
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/customer-updates" element={<CustomerUpdates />} />
         <Route path="/truckstop" element={<TruckStop />} />
+        <Route path="/bots" element={<BotRooms />} />
         <Route path="/status" element={<Status />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/users" element={<Users />} />
